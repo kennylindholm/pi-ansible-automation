@@ -163,7 +163,10 @@ def set_volume(kind, ident, volume):
 
 
 def run_player(config):
-    url = config["channels"][current_channel(config)]["url"]
+    channel = config["channels"][current_channel(config)]
+    # mpv treats extra URLs as a playlist: if one fails to open it moves on
+    # to the next; when all fail it exits and systemd restarts us
+    urls = [channel["url"]] + list(channel.get("fallback_urls", []))
     # live streams cannot buffer ahead of real time, so fast reconnect is the
     # only robustness lever: give up stalls quickly and let ffmpeg reconnect
     # transparently instead of exiting
@@ -174,7 +177,7 @@ def run_player(config):
     device = config["outputs"][current_output(config)]["device"]
     if device:
         args.append("--audio-device=" + device)
-    os.execvp("mpv", args + [url])
+    os.execvp("mpv", args + urls)
 
 
 GUI_PAGE = """<!doctype html>
